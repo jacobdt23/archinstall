@@ -330,20 +330,30 @@ class OrbitLaunchWindow(Adw.ApplicationWindow):
 
 
 class OrbitLaunchApp(Adw.Application):
-    """Orbit Launch application."""
+    """Orbit Launch application (toggles cleanly across workspaces)."""
 
     def __init__(self) -> None:
         super().__init__(application_id=APP_ID)
+        self._win: OrbitLaunchWindow | None = None
 
     def do_startup(self) -> None:
         Adw.Application.do_startup(self)
+        settings = Gtk.Settings.get_default()
+        if settings is not None:
+            settings.set_property("gtk-application-prefer-dark-theme", True)
+            if Path("/usr/share/icons/Papirus-Dark").is_dir():
+                settings.set_property("gtk-icon-theme-name", "Papirus-Dark")
         load_css_string(LAUNCH_CSS)
 
     def do_activate(self) -> None:
-        win = self.get_active_window()
-        if win is None:
-            win = OrbitLaunchWindow(self)
-        win.present()
+        if self._win is not None:
+            # Toggle closed if already open (prevents being stranded on another workspace)
+            self._win.close()
+            self._win = None
+            return
+        self._win = OrbitLaunchWindow(self)
+        self._win.connect("destroy", lambda *_: setattr(self, "_win", None))
+        self._win.present()
 
 
 def main(argv: list[str] | None = None) -> int:
