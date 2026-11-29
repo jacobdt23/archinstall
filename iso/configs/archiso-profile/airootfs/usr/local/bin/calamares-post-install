@@ -7,12 +7,25 @@ chattr -R +m /boot 2>/dev/null || true
 chattr +m /boot 2>/dev/null || true
 btrfs property set /boot compression none 2>/dev/null || true
 
-KVER="$(ls -1 /usr/lib/modules 2>/dev/null | head -n1)"
-if [ -n "$KVER" ] && [ -f "/usr/lib/modules/$KVER/vmlinuz" ]; then
-    cp -f "/usr/lib/modules/$KVER/vmlinuz" /boot/vmlinuz-linux
-    chattr +m /boot/vmlinuz-linux 2>/dev/null || true
-    btrfs property set /boot/vmlinuz-linux compression none 2>/dev/null || true
-fi
+# Restore all installed kernels (linux-cachyos, linux-cachyos-eac, etc.) to /boot
+rm -rf /etc/mkinitcpio.conf.d/archiso.conf
+mkdir -p /etc/mkinitcpio.d
+for kdir in /usr/lib/modules/*; do
+    [ -f "$kdir/vmlinuz" ] || continue
+    if [ -f "$kdir/pkgbase" ]; then
+        pkgbase="$(cat "$kdir/pkgbase")"
+    else
+        pkgbase="linux-cachyos"
+    fi
+    cp -f "$kdir/vmlinuz" "/boot/vmlinuz-${pkgbase}"
+    chattr +m "/boot/vmlinuz-${pkgbase}" 2>/dev/null || true
+    btrfs property set "/boot/vmlinuz-${pkgbase}" compression none 2>/dev/null || true
+    cat > "/etc/mkinitcpio.d/${pkgbase}.preset" << PRESET_EOF
+ALL_kver="/boot/vmlinuz-${pkgbase}"
+PRESETS=('default')
+default_image="/boot/initramfs-${pkgbase}.img"
+PRESET_EOF
+done
 
 if [ -d /usr/lib/boot-backup ]; then
     cp -f /usr/lib/boot-backup/*-ucode.img /boot/ 2>/dev/null || true
@@ -45,17 +58,7 @@ else
     rm -f /etc/mkinitcpio.conf.d/nvidia.conf
 fi
 
-# Replace archiso mkinitcpio preset & hook config with standard installed Arch Linux preset
-rm -rf /etc/mkinitcpio.conf.d/archiso.conf
-mkdir -p /etc/mkinitcpio.d
-cat > /etc/mkinitcpio.d/linux.preset << 'EOF'
-ALL_kver="/boot/vmlinuz-linux"
-PRESETS=('default' 'fallback')
-default_image="/boot/initramfs-linux.img"
-fallback_image="/boot/initramfs-linux-fallback.img"
-fallback_options="-S autodetect"
-EOF
-
+# Regenerate initramfs for all installed kernels (presets created above)
 mkinitcpio -P
 chattr -R +m /boot 2>/dev/null || true
 btrfs filesystem defragment -r -v /boot 2>/dev/null || true
@@ -92,14 +95,15 @@ fi
 # Generate a unique per-machine pacman keyring
 rm -rf /etc/pacman.d/gnupg
 pacman-key --init 2>/dev/null || true
-pacman-key --populate archlinux 2>/dev/null || true
+pacman-key --populate archlinux cachyos 2>/dev/null || true
 
 # 4. Enable runtime services
 systemctl enable NetworkManager.service bluetooth.service sddm.service systemd-oomd.service 2>/dev/null || true
 systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service 2>/dev/null || true
 
 # 5. Configure SDDM default session to Orbit Desktop (Hyprland) and remove duplicate upstream sessions
-rm -f /usr/share/wayland-sessions/hyprland.desktop \
+rm -f /usr/share/wayland-sessions/weston.desktop \
+      /usr/share/wayland-sessions/hyprland.desktop \
       /usr/share/wayland-sessions/hyprland-uwsm.desktop \
       /usr/share/wayland-sessions/qtile-generic.desktop \
       /usr/share/wayland-sessions/qtile-wayland.desktop \

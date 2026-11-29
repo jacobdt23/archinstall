@@ -39,7 +39,6 @@ ldns
 less
 libfido2
 libusb-compat
-linux
 linux-firmware
 lsscsi
 lvm2
@@ -165,7 +164,6 @@ linux-cachyos
 linux-cachyos-nvidia-open
 linux-cachyos-eac
 linux-cachyos-eac-nvidia-open
-nvidia-open
 nvidia-utils
 cachyos-eac-signing-key
 cachyos-eac-grub-hook
