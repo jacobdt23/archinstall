@@ -14,9 +14,14 @@ jobs:
           pacman -Syu --noconfirm archiso arch-install-scripts grub git jq curl
 
       - name: Checkout repository
+        env:
+          GITEA_TOKEN: ${{ gitea.token }}
         run: |
           rm -rf repo
-          git clone --depth 1 "${{ gitea.server_url }}/${{ gitea.repository }}.git" repo
+          AUTH_URL="${{ gitea.server_url }}"
+          AUTH_URL="${AUTH_URL/http:\/\//http://oauth2:${GITEA_TOKEN}@}"
+          AUTH_URL="${AUTH_URL/https:\/\//https://oauth2:${GITEA_TOKEN}@}"
+          git clone --depth 1 "${AUTH_URL}/${{ gitea.repository }}.git" repo
           cd repo
           git fetch --depth 1 origin "${{ gitea.sha }}" || true
           git checkout "${{ gitea.sha }}" || true
