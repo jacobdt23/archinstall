@@ -5,23 +5,26 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-
 jobs:
   build:
-    runs-on: ubuntu-latest
-    container:
-      image: archlinux:latest
-      options: --privileged
+    runs-on: archlinux
     steps:
       - name: Install build dependencies
         run: |
           pacman -Syu --noconfirm archiso arch-install-scripts grub git jq curl
-      - uses: actions/checkout@v4
+
+      - name: Checkout repository
+        run: |
+          rm -rf repo
+          git clone --depth 1 "${{ gitea.server_url }}/${{ gitea.repository }}.git" repo
+          cd repo
+          git fetch --depth 1 origin "${{ gitea.sha }}" || true
+          git checkout "${{ gitea.sha }}" || true
+
       - name: Build Orbit OS ISO
         run: |
           set -e
+          cd repo
           P=iso/configs/archiso-profile
           chmod +x $P/airootfs/usr/local/bin/* $P/airootfs/root/customize_airootfs.sh
           chmod +x $P/airootfs/etc/skel/.config/qtile/autostart.sh
@@ -33,34 +36,56 @@ jobs:
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
           mkarchiso -v -w /tmp/archiso-work -o iso/out $P
-      - uses: actions/upload-artifact@v4
-        with:
-          name: orbit-os-iso
-          path: iso/out/*.iso
-      - name: Prepare release files
-        run: |
-          set -e
           cd iso/out
           sha256sum *.iso > SHA256SUMS
-          # GitHub release assets are limited to 2 GiB (2147483648 bytes); split only if larger
-          if [ "$(stat -c%s *.iso)" -gt 2147000000 ]; then
-            split -b 1900M -d *.iso orbit-os.iso.part
-            rm -f *.iso
-            echo "ISO was split. Rejoin with: cat orbit-os.iso.part* > orbit-os.iso" > README-JOIN.txt
-          fi
           ls -lh
-      - name: Remove previous latest-iso release
+
+      - name: Publish Full ISO to Gitea Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITEA_TOKEN: ${{ gitea.token }}
+          API_URL: ${{ gitea.api_url }}
+          REPO: ${{ gitea.repository }}
+          COMMIT_SHA: ${{ gitea.sha }}
         run: |
-          API=https://api.github.com/repos/${{ github.repository }}
-          ID=$(curl -s -H "Authorization: Bearer $GH_TOKEN" $API/releases/tags/latest-iso | jq -r '.id // empty')
-          if [ -n "$ID" ]; then curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" $API/releases/$ID; fi
-          curl -s -X DELETE -H "Authorization: Bearer $GH_TOKEN" $API/git/refs/tags/latest-iso || true
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest-iso
-          name: Orbit OS v1.0.0 (${{ github.sha }})
-          body: Automated Orbit OS (Hyprland + Qtile, Python GTK4 Orbit Suite, LazyVim) ISO build of commit ${{ github.sha }}
-          files: iso/out/*
+          set -euo pipefail
+          cd repo/iso/out
+          ISO_FILE="$(ls -1 *.iso | head -n1)"
+          SHA_LINE="$(cat SHA256SUMS)"
+          TAG="latest-iso"
+
+          # Delete previous latest-iso release & tag if present
+          OLD_ID=$(curl -s -H "Authorization: token ${GITEA_TOKEN}" \
+            "${API_URL}/repos/${REPO}/releases/tags/${TAG}" | jq -r '.id // empty')
+          if [ -n "${OLD_ID}" ]; then
+            curl -s -X DELETE -H "Authorization: token ${GITEA_TOKEN}" \
+              "${API_URL}/repos/${REPO}/releases/${OLD_ID}" || true
+          fi
+          curl -s -X DELETE -H "Authorization: token ${GITEA_TOKEN}" \
+            "${API_URL}/repos/${REPO}/tags/${TAG}" || true
+
+          # Create new release
+          BODY=$(jq -n \
+            --arg tag "${TAG}" \
+            --arg target "${COMMIT_SHA}" \
+            --arg name "Orbit OS Latest (${COMMIT_SHA:0:7})" \
+            --arg body "Automated Orbit OS ISO build (CachyOS + EACv2 + SDDM Wayland + Hyprland + Qtile).\n\n### Checksum (SHA-256)\n\`${SHA_LINE}\`" \
+            '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: false, prerelease: false}')
+
+          REL_ID=$(curl -fsS -X POST \
+            -H "Authorization: token ${GITEA_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "${BODY}" \
+            "${API_URL}/repos/${REPO}/releases" | jq -r '.id')
+
+          # Upload full unsplit ISO + SHA256SUMS
+          curl -fsS -X POST \
+            -H "Authorization: token ${GITEA_TOKEN}" \
+            -F "attachment=@${ISO_FILE}" \
+            "${API_URL}/repos/${REPO}/releases/${REL_ID}/assets?name=${ISO_FILE}" > /dev/null
+
+          curl -fsS -X POST \
+            -H "Authorization: token ${GITEA_TOKEN}" \
+            -F "attachment=@SHA256SUMS" \
+            "${API_URL}/repos/${REPO}/releases/${REL_ID}/assets?name=SHA256SUMS" > /dev/null
+
+          echo "Published ${ISO_FILE} to Gitea release ${TAG} (id=${REL_ID})"
