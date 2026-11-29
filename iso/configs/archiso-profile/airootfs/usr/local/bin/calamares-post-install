@@ -118,6 +118,9 @@ CursorTheme=Adwaita
 DisplayServer=wayland
 HaltCommand=/usr/bin/systemctl poweroff
 RebootCommand=/usr/bin/systemctl reboot
+
+[Wayland]
+CompositorCommand=weston --shell=kiosk --use-pixman
 EOF
 
 # 6. Pre-configure Timeshift in BTRFS mode + timeshift-autosnap + grub-btrfs when installed on Btrfs
