@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import ast
 import operator
+import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from orbit_suite.common import load_css_string
 
@@ -204,6 +207,9 @@ class OrbitLaunchWindow(Adw.ApplicationWindow):
         if keyval == Gdk.KEY_Escape:
             self.close()
             return True
+        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self._activate_selected()
+            return True
         if keyval == Gdk.KEY_Down:
             self._move_selection(1)
             return True
@@ -320,12 +326,47 @@ class OrbitLaunchWindow(Adw.ApplicationWindow):
             if display is not None:
                 display.get_clipboard().set(entry.copy_text)
         elif entry.shell_cmd is not None:
-            subprocess.Popen(entry.shell_cmd, shell=True, start_new_session=True)
+            subprocess.Popen(
+                entry.shell_cmd,
+                shell=True,
+                cwd=str(Path.home()),
+                start_new_session=True,
+            )
         elif entry.app_info is not None:
-            try:
-                entry.app_info.launch([], None)
-            except Exception:
-                pass
+            launched = False
+            cmdline = entry.app_info.get_commandline() or ""
+            # Strip XDG Desktop Entry field codes (%f, %F, %u, %U, %i, %c, %k, etc.)
+            cleaned = re.sub(r"\s+%[a-zA-Z]", "", cmdline).replace("%%", "%").strip()
+            if cleaned:
+                try:
+                    argv = shlex.split(cleaned)
+                    if argv:
+                        is_term = (
+                            isinstance(entry.app_info, Gio.DesktopAppInfo)
+                            and entry.app_info.get_boolean("Terminal")
+                        )
+                        if is_term:
+                            term = Path.home() / ".local/bin/orbit-term"
+                            term_bin = str(term) if term.is_file() else "alacritty"
+                            argv = [term_bin, "-e", *argv]
+                        subprocess.Popen(
+                            argv,
+                            cwd=str(Path.home()),
+                            start_new_session=True,
+                            stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                        )
+                        launched = True
+                except Exception as exc:
+                    print(f"orbit-launch: failed to spawn {cleaned!r}: {exc}", file=sys.stderr)
+            if not launched:
+                try:
+                    display = Gdk.Display.get_default()
+                    ctx = display.get_app_launch_context() if display is not None else None
+                    entry.app_info.launch([], ctx)
+                except Exception as exc:
+                    print(f"orbit-launch: Gio launch failed for {entry.name!r}: {exc}", file=sys.stderr)
         self.close()
 
 

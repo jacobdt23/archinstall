@@ -27,6 +27,11 @@ jobs:
           chmod +x $P/airootfs/etc/skel/.config/qtile/autostart.sh
           mkdir -p /repo/iso
           ln -sfn "$PWD/iso/custom-repo" /repo/iso/custom-repo
+          cp $P/airootfs/etc/pacman.d/cachyos-mirrorlist /etc/pacman.d/cachyos-mirrorlist
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
           mkarchiso -v -w /tmp/archiso-work -o iso/out $P
       - uses: actions/upload-artifact@v4
         with:
