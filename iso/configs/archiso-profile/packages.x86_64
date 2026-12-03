@@ -93,21 +93,15 @@ xdg-utils
 xfsprogs
 zsh
 
-# Orbit OS: Hyprland + Qtile (Wayland) + Python GTK4 Orbit Suite
-hyprland
-hyprpaper
-swaybg
+# Orbit OS: COSMIC Desktop (Wayland) + Core Utilities
+cosmic-session
+cosmic-files
+xdg-desktop-portal-cosmic
+xdg-desktop-portal-gtk
 grim
 slurp
 swappy
-hyprlock
-hyprpolkitagent
-qtile
-xdg-desktop-portal-hyprland
-xdg-desktop-portal-gtk
-wlr-randr
 wl-clipboard
-cliphist
 sddm
 weston
 qt6-wayland
@@ -115,13 +109,10 @@ python
 python-gobject
 gtk4
 libadwaita
-gtk4-layer-shell
 vte4
 papirus-icon-theme
 adwaita-icon-theme
 ttf-jetbrains-mono-nerd
-dunst
-rofi
 neovim
 gcc
 make
