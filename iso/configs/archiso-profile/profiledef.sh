@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
 
-iso_name="orbit-os"
+iso_name="orbit-os-cosmic"
 iso_label="ORBIT_OS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="Orbit Desktop <https://github.com/jacobdt23>"
 iso_application="Orbit OS Live/Install ISO (COSMIC)"

@@ -1,4 +1,4 @@
-name: Build Orbit OS ISO
+name: Build Orbit OS ISOs
 
 on:
   workflow_dispatch:
@@ -26,25 +26,38 @@ jobs:
           git fetch --depth 1 origin "${{ gitea.sha }}" || true
           git checkout "${{ gitea.sha }}" || true
 
-      - name: Build Orbit OS ISO
+      - name: Build Orbit OS ISOs (COSMIC + WM editions)
         run: |
           set -e
           cd repo
           P=iso/configs/archiso-profile
+          WM=iso/configs/wm-overlay
           chmod +x $P/airootfs/usr/local/bin/* $P/airootfs/root/customize_airootfs.sh
-          mkdir -p /repo/iso
+          chmod +x $WM/airootfs/usr/local/bin/* $WM/airootfs/root/customize_airootfs.sh $WM/airootfs/etc/skel/.config/qtile/autostart.sh
+          mkdir -p /repo/iso iso/out
           ln -sfn "$PWD/iso/custom-repo" /repo/iso/custom-repo
           cp $P/airootfs/etc/pacman.d/cachyos-mirrorlist /etc/pacman.d/cachyos-mirrorlist
           pacman-key --init
           pacman-key --populate archlinux
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
-          mkarchiso -v -w /tmp/archiso-work -o iso/out $P
+
+          # 1. Build COSMIC Edition
+          mkarchiso -v -w /tmp/archiso-work-cosmic -o iso/out "$P"
+          rm -rf /tmp/archiso-work-cosmic
+
+          # 2. Build WM Edition (Hyprland + Qtile)
+          rm -rf /tmp/archiso-stage-wm /tmp/archiso-work-wm
+          cp -a "$P" /tmp/archiso-stage-wm
+          cp -a "$WM/." /tmp/archiso-stage-wm/
+          mkarchiso -v -w /tmp/archiso-work-wm -o iso/out /tmp/archiso-stage-wm
+          rm -rf /tmp/archiso-stage-wm /tmp/archiso-work-wm
+
           cd iso/out
           sha256sum *.iso > SHA256SUMS
           ls -lh
 
-      - name: Publish Full ISO to Gitea Release
+      - name: Publish ISOs to Gitea Release
         env:
           GITEA_TOKEN: ${{ gitea.token }}
           API_URL: ${{ gitea.api_url }}
@@ -53,8 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           cd repo/iso/out
-          ISO_FILE="$(ls -1 *.iso | head -n1)"
-          SHA_LINE="$(cat SHA256SUMS)"
+          SHA_LINES="$(cat SHA256SUMS)"
           TAG="latest-iso"
 
           # Delete previous latest-iso release & tag if present
@@ -72,7 +84,7 @@ jobs:
             --arg tag "${TAG}" \
             --arg target "${COMMIT_SHA}" \
             --arg name "Orbit OS Latest (${COMMIT_SHA:0:7})" \
-            --arg body "Automated Orbit OS ISO build (CachyOS + EACv2 + SDDM Wayland + COSMIC).\n\n### Checksum (SHA-256)\n\`${SHA_LINE}\`" \
+            --arg body "Automated Orbit OS ISO builds (CachyOS + EACv2 + SDDM Wayland):\n- **COSMIC Edition** (\`orbit-os-cosmic\`)\n- **WM Edition** (\`orbit-os-wm\`: Hyprland + Qtile)\n\n### Checksums (SHA-256)\n\`\`\`\n${SHA_LINES}\n\`\`\`" \
             '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: false, prerelease: false}')
 
           REL_ID=$(curl -fsS -X POST \
@@ -81,15 +93,18 @@ jobs:
             -d "${BODY}" \
             "${API_URL}/repos/${REPO}/releases" | jq -r '.id')
 
-          # Upload full unsplit ISO + SHA256SUMS
-          curl -fsS -X POST \
-            -H "Authorization: token ${GITEA_TOKEN}" \
-            -F "attachment=@${ISO_FILE}" \
-            "${API_URL}/repos/${REPO}/releases/${REL_ID}/assets?name=${ISO_FILE}" > /dev/null
+          # Upload all built ISOs + SHA256SUMS
+          for ISO_FILE in *.iso; do
+            curl -fsS -X POST \
+              -H "Authorization: token ${GITEA_TOKEN}" \
+              -F "attachment=@${ISO_FILE}" \
+              "${API_URL}/repos/${REPO}/releases/${REL_ID}/assets?name=${ISO_FILE}" > /dev/null
+            echo "Uploaded ${ISO_FILE}"
+          done
 
           curl -fsS -X POST \
             -H "Authorization: token ${GITEA_TOKEN}" \
             -F "attachment=@SHA256SUMS" \
             "${API_URL}/repos/${REPO}/releases/${REL_ID}/assets?name=SHA256SUMS" > /dev/null
 
-          echo "Published ${ISO_FILE} to Gitea release ${TAG} (id=${REL_ID})"
+          echo "Published ISOs to Gitea release ${TAG} (id=${REL_ID})"
