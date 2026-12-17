@@ -77,7 +77,11 @@ nm-connection-editor
 pipewire
 pipewire-pulse
 pipewire-alsa
+pipewire-jack
 wireplumber
+vulkan-radeon
+vulkan-intel
+vulkan-nouveau
 bluez
 bluez-utils
 brightnessctl
