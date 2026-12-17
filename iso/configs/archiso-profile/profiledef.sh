@@ -4,7 +4,7 @@
 iso_name="orbit-os"
 iso_label="ORBIT_OS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="Orbit Desktop <https://github.com/jacobdt23>"
-iso_application="Orbit OS Live/Install ISO (Hyprland + Qtile)"
+iso_application="Orbit OS Live/Install ISO (COSMIC)"
 iso_version="1.0.0"
 install_dir="arch"
 bootmodes=('bios.syslinux'
@@ -17,7 +17,6 @@ kernel_params_aarch64="clk_ignore_unused pd_ignore_unused arm64.nopauth"
 file_permissions=(
   ["/etc/shadow"]="0:0:400"
   ["/etc/sudoers.d/10-live-nopasswd"]="0:0:440"
-  ["/etc/skel/.config/qtile/autostart.sh"]="0:0:755"
   ["/root"]="0:0:750"
   ["/root/.automated_script.sh"]="0:0:755"
   ["/root/.gnupg"]="0:0:700"
@@ -39,6 +38,4 @@ file_permissions=(
   ["/usr/local/bin/orbit-term"]="0:0:755"
   ["/usr/local/bin/orbit-theme"]="0:0:755"
   ["/usr/local/bin/orbit-view"]="0:0:755"
-  ["/usr/local/bin/start-hyprland-standalone"]="0:0:755"
-  ["/usr/local/bin/start-orbit-qtile"]="0:0:755"
 )

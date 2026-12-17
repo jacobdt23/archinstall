@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the Orbit OS Live/Install ISO (Hyprland + Qtile, no COSMIC)
+# Build the Orbit OS Live/Install ISO (COSMIC)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ISO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 WORK_DIR="${ISO_DIR}/work"

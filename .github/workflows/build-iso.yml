@@ -32,7 +32,6 @@ jobs:
           cd repo
           P=iso/configs/archiso-profile
           chmod +x $P/airootfs/usr/local/bin/* $P/airootfs/root/customize_airootfs.sh
-          chmod +x $P/airootfs/etc/skel/.config/qtile/autostart.sh
           mkdir -p /repo/iso
           ln -sfn "$PWD/iso/custom-repo" /repo/iso/custom-repo
           cp $P/airootfs/etc/pacman.d/cachyos-mirrorlist /etc/pacman.d/cachyos-mirrorlist
@@ -73,7 +72,7 @@ jobs:
             --arg tag "${TAG}" \
             --arg target "${COMMIT_SHA}" \
             --arg name "Orbit OS Latest (${COMMIT_SHA:0:7})" \
-            --arg body "Automated Orbit OS ISO build (CachyOS + EACv2 + SDDM Wayland + Hyprland + Qtile).\n\n### Checksum (SHA-256)\n\`${SHA_LINE}\`" \
+            --arg body "Automated Orbit OS ISO build (CachyOS + EACv2 + SDDM Wayland + COSMIC).\n\n### Checksum (SHA-256)\n\`${SHA_LINE}\`" \
             '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: false, prerelease: false}')
 
           REL_ID=$(curl -fsS -X POST \

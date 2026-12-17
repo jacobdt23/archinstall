@@ -32,6 +32,14 @@ if [ -d /usr/lib/boot-backup ]; then
     chattr -R +m /boot 2>/dev/null || true
 fi
 
+# Strip build-only local customrepo from /etc/pacman.conf early so online pacman calls work
+sed -i '/^\[customrepo\]/,/^Server =/d' /etc/pacman.conf
+
+# Generate a unique per-machine pacman keyring
+rm -rf /etc/pacman.d/gnupg
+pacman-key --init 2>/dev/null || true
+pacman-key --populate archlinux cachyos 2>/dev/null || true
+
 # 2. Configure early NVIDIA KMS when an NVIDIA GPU is present on target hardware
 has_nvidia=0
 if command -v lspci >/dev/null 2>&1 && lspci 2>/dev/null | grep -qi 'nvidia'; then
@@ -41,14 +49,23 @@ elif grep -qi '0x10de' /sys/bus/pci/devices/*/vendor 2>/dev/null; then
 fi
 
 if [ "$has_nvidia" -eq 1 ]; then
+    # Install NVIDIA open kernel module + userspace driver if online (kept off ISO to stay under 1.5 GiB)
+    if ! pacman -Qi nvidia-utils >/dev/null 2>&1; then
+        pacman -Sy --noconfirm --needed linux-cachyos-eac-nvidia-open nvidia-utils 2>/dev/null || true
+    fi
+
     mkdir -p /etc/modprobe.d /etc/mkinitcpio.conf.d
     cat > /etc/modprobe.d/nvidia.conf << 'EOF'
 options nvidia_drm modeset=1 fbdev=1
 options nvidia NVreg_PreserveVideoMemoryAllocations=1
 EOF
-    cat > /etc/mkinitcpio.conf.d/nvidia.conf << 'EOF'
+    if pacman -Qi nvidia-utils >/dev/null 2>&1; then
+        cat > /etc/mkinitcpio.conf.d/nvidia.conf << 'EOF'
 MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)
 EOF
+    else
+        rm -f /etc/mkinitcpio.conf.d/nvidia.conf
+    fi
     for unit in nvidia-suspend.service nvidia-resume.service nvidia-hibernate.service; do
         if [ -f "/usr/lib/systemd/system/$unit" ]; then
             systemctl enable "$unit" 2>/dev/null || true
@@ -91,11 +108,6 @@ rm -f /etc/sudoers.d/10-live-nopasswd \
 if id -u orbit >/dev/null 2>&1; then
     userdel -r orbit 2>/dev/null || rm -rf /home/orbit
 fi
-
-# Generate a unique per-machine pacman keyring
-rm -rf /etc/pacman.d/gnupg
-pacman-key --init 2>/dev/null || true
-pacman-key --populate archlinux cachyos 2>/dev/null || true
 
 # 4. Enable runtime services
 systemctl enable NetworkManager.service bluetooth.service sddm.service systemd-oomd.service 2>/dev/null || true
@@ -197,10 +209,7 @@ fi
 
 systemctl enable keyd.service 2>/dev/null || true
 
-# 8. Strip build-only local customrepo from /etc/pacman.conf on installed target
-sed -i '/^\[customrepo\]/,/^Server =/d' /etc/pacman.conf
-
-# 9. Remove live installer configuration and launcher from the installed system
+# 8. Remove live installer configuration and launcher from the installed system
 rm -rf /etc/calamares
 rm -f /usr/share/applications/calamares.desktop \
       /usr/local/bin/launch-calamares
