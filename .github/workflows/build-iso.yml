@@ -80,11 +80,12 @@ jobs:
             "${API_URL}/repos/${REPO}/tags/${TAG}" || true
 
           # Create new release
+          REL_BODY=$(printf 'Automated Orbit OS ISO builds (CachyOS + EACv2 + SDDM Wayland):\n- **COSMIC Edition** (`orbit-os-cosmic`)\n- **WM Edition** (`orbit-os-wm`: Hyprland + Qtile)\n\n### Checksums (SHA-256)\n```\n%s\n```' "${SHA_LINES}")
           BODY=$(jq -n \
             --arg tag "${TAG}" \
             --arg target "${COMMIT_SHA}" \
             --arg name "Orbit OS Latest (${COMMIT_SHA:0:7})" \
-            --arg body "Automated Orbit OS ISO builds (CachyOS + EACv2 + SDDM Wayland):\n- **COSMIC Edition** (\`orbit-os-cosmic\`)\n- **WM Edition** (\`orbit-os-wm\`: Hyprland + Qtile)\n\n### Checksums (SHA-256)\n\`\`\`\n${SHA_LINES}\n\`\`\`" \
+            --arg body "${REL_BODY}" \
             '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: false, prerelease: false}')
 
           REL_ID=$(curl -fsS -X POST \

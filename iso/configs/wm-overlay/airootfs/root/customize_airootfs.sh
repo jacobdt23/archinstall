@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Install Orbit OS Calamares config (avoids pacstrap file conflicts with cachyos-calamares)
+if [ -d /etc/orbit-calamares ]; then
+    rm -rf /etc/calamares
+    mv /etc/orbit-calamares /etc/calamares
+fi
+
 # Create unprivileged live desktop user for SDDM + Orbit Desktop (Hyprland)
 if ! id -u orbit >/dev/null 2>&1; then
     useradd -m -G wheel,video,audio,input,render,storage -s /usr/bin/fish orbit
