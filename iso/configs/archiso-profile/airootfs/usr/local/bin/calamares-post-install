@@ -162,14 +162,28 @@ CompositorCommand=weston --shell=kiosk --use-pixman
 EOF
 
 # 6. Pre-configure Timeshift in BTRFS mode + timeshift-autosnap + grub-btrfs when installed on Btrfs
-ROOT_DEV="$(findmnt -no SOURCE / 2>/dev/null | sed 's/\[.*//' || true)"
+ROOT_SRC="$(findmnt -no SOURCE / 2>/dev/null || true)"
+ROOT_DEV="$(printf '%s' "$ROOT_SRC" | sed 's/\[.*//')"
 ROOT_FSTYPE="$(findmnt -no FSTYPE / 2>/dev/null || true)"
 ROOT_UUID="$(findmnt -no UUID / 2>/dev/null || true)"
 if [ -z "$ROOT_UUID" ] && [ -n "$ROOT_DEV" ]; then
     ROOT_UUID="$(blkid -s UUID -o value "$ROOT_DEV" 2>/dev/null || true)"
 fi
-# Normalize subvol=/@ -> subvol=@ in /etc/fstab so Timeshift always detects Ubuntu-style @/@home layout
-if [ "$ROOT_FSTYPE" = "btrfs" ] && [ -f /etc/fstab ]; then
+# Safeguard: if root is Btrfs subvol /@ but /etc/fstab missed subvol= entries, repair /etc/fstab
+if [ "$ROOT_FSTYPE" = "btrfs" ] && [ -n "$ROOT_UUID" ] && [ -f /etc/fstab ]; then
+    if printf '%s' "$ROOT_SRC" | grep -q '\[/@\]' && ! grep -q 'subvol=' /etc/fstab; then
+        sed -i -E "s|^([^#[:space:]]+[[:space:]]+/[[:space:]]+btrfs[[:space:]]+)([^[:space:]]+)|\1subvol=@,\2|" /etc/fstab
+        for mp_sv in "/home:@home" "/var/cache:@cache" "/var/log:@log"; do
+            mp="${mp_sv%%:*}"
+            sv="${mp_sv##*:}"
+            if findmnt -no SOURCE "$mp" 2>/dev/null | grep -q "\[/${sv}\]"; then
+                if ! grep -qE "[[:space:]]${mp}[[:space:]]+btrfs" /etc/fstab; then
+                    printf 'UUID=%-36s %-14s btrfs   subvol=%s,defaults,noatime 0 0\n' "$ROOT_UUID" "$mp" "$sv" >> /etc/fstab
+                fi
+            fi
+        done
+    fi
+    # Normalize subvol=/@ -> subvol=@ in /etc/fstab so Timeshift always detects Ubuntu-style @/@home layout
     sed -i 's/subvol=\/@/subvol=@/g' /etc/fstab
 fi
 if [ "$ROOT_FSTYPE" = "btrfs" ] && [ -n "$ROOT_UUID" ]; then

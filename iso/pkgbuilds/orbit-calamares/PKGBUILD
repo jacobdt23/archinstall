@@ -1,7 +1,7 @@
 # Maintainer: Jacob Turner <jacobdt23@codeberg.org>
 pkgname=orbit-calamares
 pkgver=3.4.3
-pkgrel=1
+pkgrel=2
 pkgdesc='Orbit OS custom Calamares graphical installer'
 arch=('x86_64')
 url='https://codeberg.org/jacobdt23/archinstall'
@@ -46,6 +46,13 @@ conflicts=('calamares' 'cachyos-calamares')
 # Point this at your own Calamares fork on Codeberg/Gitea when customizing C++/Qt6 source:
 source=("calamares::git+https://codeberg.org/Calamares/calamares.git#tag=v${pkgver}")
 sha256sums=('SKIP')
+
+prepare() {
+  # Fix Calamares v3.4.3 fstab bug where partition["fs"] ("Btrfs") fails case-sensitive == "btrfs",
+  # causing /etc/fstab to omit subvol=@, /home (@home), /var/cache (@cache), and /var/log (@log).
+  sed -i 's/partition\["fs"\] == "btrfs"/partition["fs"].lower() == "btrfs"/' \
+    calamares/src/modules/fstab/main.py
+}
 
 build() {
   cmake -B build -S calamares -G Ninja \
