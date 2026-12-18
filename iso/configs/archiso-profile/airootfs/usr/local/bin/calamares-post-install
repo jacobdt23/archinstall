@@ -119,6 +119,22 @@ if id -u orbit >/dev/null 2>&1; then
     userdel -r orbit 2>/dev/null || rm -rf /home/orbit
 fi
 
+# Ensure /home is traversable and every created normal user has a valid home dir with /etc/skel
+chmod 755 /home 2>/dev/null || true
+while IFS=: read -r uname _ uid gid _ homedir _; do
+    if [ "${uid}" -ge 1000 ] && [ "${uid}" -lt 60000 ] && [ "${uname}" != "orbit" ] && [ -n "${homedir}" ]; then
+        mkdir -p "${homedir}"
+        if [ ! -d "${homedir}/.config" ]; then
+            cp -a /etc/skel/. "${homedir}/" 2>/dev/null || true
+        fi
+        chown -R "${uid}:${gid}" "${homedir}"
+        chmod 750 "${homedir}"
+    fi
+done < /etc/passwd
+
+# Clear live Arch ISO MOTD
+: > /etc/motd
+
 # 4. Enable runtime services
 systemctl enable NetworkManager.service bluetooth.service sddm.service systemd-oomd.service 2>/dev/null || true
 systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service 2>/dev/null || true
