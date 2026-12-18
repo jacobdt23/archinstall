@@ -1,0 +1,27 @@
+#!/bin/bash
+set -e
+
+# Restore pacman sandbox and systemd-resolved symlink after Calamares packages step
+sed -i 's/^DisableSandbox/#DisableSandbox/' /etc/pacman.conf 2>/dev/null || true
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+
+# Install timeshift-autosnap pacman hook AFTER Calamares packages step (so it doesn't abort chroot installs)
+ROOT_FSTYPE="$(findmnt -no FSTYPE / 2>/dev/null || true)"
+if [ "$ROOT_FSTYPE" = "btrfs" ] && [ -f /etc/timeshift/timeshift.json ]; then
+    mkdir -p /etc/pacman.d/hooks
+    cat > /etc/pacman.d/hooks/00-timeshift-autosnap.hook << 'HOOK_EOF'
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Creating Timeshift snapshot before pacman transaction...
+Depends = timeshift
+When = PreTransaction
+Exec = /usr/bin/timeshift-autosnap
+AbortOnFail
+HOOK_EOF
+fi
