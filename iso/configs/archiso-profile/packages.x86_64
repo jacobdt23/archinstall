@@ -87,7 +87,7 @@ bluez-utils
 brightnessctl
 
 # Calamares GUI Installer & Btrfs Snapshot Safety (Timeshift + grub-btrfs + timeshift-autosnap)
-cachyos-calamares
+orbit-calamares
 timeshift
 timeshift-autosnap
 grub-btrfs
@@ -101,7 +101,7 @@ playerctl
 python-cairo
 
 # CachyOS EACv2 kernel & Secure Boot / Easy Anti-Cheat support
-# (NVIDIA open driver + nvidia-utils are installed automatically during cachyos-calamares-post-install on NVIDIA GPUs)
+# (NVIDIA open driver + nvidia-utils are installed automatically during orbit-calamares-post-install on NVIDIA GPUs)
 cachyos-keyring
 cachyos-mirrorlist
 cachyos-settings

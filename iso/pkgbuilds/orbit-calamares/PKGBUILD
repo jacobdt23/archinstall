@@ -1,22 +1,21 @@
 # Maintainer: Jacob Turner <jacobdt23@codeberg.org>
 pkgname=orbit-calamares
-pkgver=3.4.2
+pkgver=3.4.3
 pkgrel=1
-pkgdesc='Orbit OS custom Calamares distribution-independent installer framework'
+pkgdesc='Orbit OS custom Calamares graphical installer'
 arch=('x86_64')
 url='https://codeberg.org/jacobdt23/archinstall'
 license=('GPL-3.0-or-later')
 depends=(
   'boost-libs'
-  'ckbcomp'
   'cryptsetup'
   'dmidecode'
   'gptfdisk'
-  'hwinfo'
   'kconfig'
   'kcoreaddons'
   'kcrash'
   'ki18n'
+  'kio'
   'kparts'
   'kpmcore'
   'kservice'
@@ -53,9 +52,11 @@ build() {
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib \
+    -DBUILD_TESTING=OFF \
     -DWITH_QT6=ON \
+    -DWITH_PYTHONQT=OFF \
     -DINSTALL_CONFIG=OFF \
-    -DSKIP_MODULES="webview tracking interactiveterminal initramfs initramfscfg dracut dracutlukscfg dummyprocess dummypython dummycpp dummypythonqt services-openrc"
+    -DSKIP_MODULES="webview tracking interactiveterminal initramfs initramfscfg dracut dracutlukscfg dummyprocess dummypython dummycpp dummypythonqt services-openrc plasmalnf"
   cmake --build build
 }
 
