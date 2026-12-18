@@ -3,7 +3,7 @@ componentName:   custom_arch
 welcomeStyleCalamares: true
 welcomeExpandingLogo: false
 windowExpanding: normal
-windowSize: 920px,600px
+windowSize: 980px,640px
 windowPlacement: center
 sidebar: widget
 navigation: widget
@@ -11,15 +11,15 @@ navigation: widget
 strings:
     productName:         "Orbit OS"
     shortProductName:    "Orbit OS"
-    version:             "1.0.0"
-    shortVersion:        "1.0.0"
-    versionedName:       "Orbit OS 1.0.0"
+    version:             "1.0.2"
+    shortVersion:        "1.0.2"
+    versionedName:       "Orbit OS 1.0.2"
     shortVersionedName:  "Orbit OS"
     bootloaderEntryName: "Orbit OS"
-    productUrl:          "https://github.com/jacobdt23/archinstall"
-    supportUrl:          "https://github.com/jacobdt23/archinstall/issues"
-    knownIssuesUrl:      "https://github.com/jacobdt23/archinstall/issues"
-    releaseNotesUrl:     "https://github.com/jacobdt23/archinstall"
+    productUrl:          "https://codeberg.org/jacobdt23/archinstall"
+    supportUrl:          "https://codeberg.org/jacobdt23/archinstall/issues"
+    knownIssuesUrl:      "https://codeberg.org/jacobdt23/archinstall/issues"
+    releaseNotesUrl:     "https://codeberg.org/jacobdt23/archinstall/releases"
     donateUrl:           ""
 
 images:
@@ -30,8 +30,8 @@ images:
 style:
    SidebarBackground:        "#21222c"
    SidebarText:              "#f8f8f2"
-   SidebarTextCurrent:       "#21222c"
+   SidebarTextCurrent:       "#282a36"
    SidebarBackgroundCurrent: "#bd93f9"
 
-slideshow:
-    - "welcome.png"
+slideshowAPI: 2
+slideshow: "show.qml"

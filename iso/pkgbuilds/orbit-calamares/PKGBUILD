@@ -1,0 +1,64 @@
+# Maintainer: Jacob Turner <jacobdt23@codeberg.org>
+pkgname=orbit-calamares
+pkgver=3.4.2
+pkgrel=1
+pkgdesc='Orbit OS custom Calamares distribution-independent installer framework'
+arch=('x86_64')
+url='https://codeberg.org/jacobdt23/archinstall'
+license=('GPL-3.0-or-later')
+depends=(
+  'boost-libs'
+  'ckbcomp'
+  'cryptsetup'
+  'dmidecode'
+  'gptfdisk'
+  'hwinfo'
+  'kconfig'
+  'kcoreaddons'
+  'kcrash'
+  'ki18n'
+  'kparts'
+  'kpmcore'
+  'kservice'
+  'kwidgetsaddons'
+  'libpwquality'
+  'networkmanager'
+  'polkit-qt6'
+  'python'
+  'qt6-declarative'
+  'qt6-svg'
+  'rsync'
+  'solid'
+  'squashfs-tools'
+  'upower'
+  'yaml-cpp'
+)
+makedepends=(
+  'boost'
+  'cmake'
+  'extra-cmake-modules'
+  'git'
+  'ninja'
+  'qt6-tools'
+  'qt6-translations'
+)
+provides=('calamares')
+conflicts=('calamares' 'cachyos-calamares')
+# Point this at your own Calamares fork on Codeberg/Gitea when customizing C++/Qt6 source:
+source=("calamares::git+https://codeberg.org/Calamares/calamares.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  cmake -B build -S calamares -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DWITH_QT6=ON \
+    -DINSTALL_CONFIG=OFF \
+    -DSKIP_MODULES="webview tracking interactiveterminal initramfs initramfscfg dracut dracutlukscfg dummyprocess dummypython dummycpp dummypythonqt services-openrc"
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+}

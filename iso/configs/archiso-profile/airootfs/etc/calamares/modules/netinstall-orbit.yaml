@@ -1,0 +1,65 @@
+- name: "Gaming & Anti-Cheat Pack"
+  description: "Steam, GameMode, MangoHud, Gamescope, Lutris, and Wine Staging (multilib enabled automatically)."
+  selected: false
+  expanded: true
+  packages:
+    - steam
+    - gamemode
+    - lib32-gamemode
+    - mangohud
+    - lib32-mangohud
+    - gamescope
+    - lutris
+    - wine-staging
+
+- name: "Extra Kernel (Daily Driver)"
+  description: "Install standard linux-cachyos alongside the built-in linux-cachyos-eac gaming kernel."
+  selected: false
+  packages:
+    - linux-cachyos
+
+- name: "Browsers & Chat"
+  description: "Additional web browsers and communication apps (Firefox is already included)."
+  selected: false
+  packages:
+    - chromium
+    - discord
+
+- name: "Creator & Media"
+  description: "Streaming, recording, playback, and image editing tools."
+  selected: false
+  packages:
+    - obs-studio
+    - vlc
+    - gimp
+
+- name: "Developer Tools"
+  description: "Compilers, build tools (base-devel), Docker, tmux, and zsh."
+  selected: false
+  packages:
+    - base-devel
+    - docker
+    - docker-compose
+    - tmux
+    - zsh
+
+- name: "Add COSMIC Desktop (for WM Edition)"
+  description: "Also install the COSMIC Wayland desktop environment."
+  selected: false
+  packages:
+    - cosmic-session
+    - cosmic-files
+    - xdg-desktop-portal-cosmic
+
+- name: "Add Hyprland + Qtile (for COSMIC Edition)"
+  description: "Also install Hyprland, Qtile, dunst, and rofi."
+  selected: false
+  packages:
+    - hyprland
+    - hyprpaper
+    - hyprlock
+    - hyprpolkitagent
+    - qtile
+    - xdg-desktop-portal-hyprland
+    - dunst
+    - rofi

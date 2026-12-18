@@ -35,6 +35,9 @@ fi
 # Strip build-only local customrepo from /etc/pacman.conf early so online pacman calls work
 sed -i '/^\[customrepo\]/,/^Server =/d' /etc/pacman.conf
 
+# Enable [multilib] on installed Orbit OS for Steam / 32-bit gaming libraries
+sed -i '/^#\[multilib\]/,/^#Include = \/etc\/pacman.d\/mirrorlist/{s/^#//}' /etc/pacman.conf
+
 # Generate a unique per-machine pacman keyring
 rm -rf /etc/pacman.d/gnupg
 pacman-key --init 2>/dev/null || true
