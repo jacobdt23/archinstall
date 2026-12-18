@@ -108,3 +108,53 @@ jobs:
             "${API_URL}/repos/${REPO}/releases/${REL_ID}/assets?name=SHA256SUMS" > /dev/null
 
           echo "Published ISOs to Gitea release ${TAG} (id=${REL_ID})"
+
+      - name: Publish ISOs to Codeberg Release (when CODEBERG_TOKEN secret is set)
+        if: ${{ secrets.CODEBERG_TOKEN != '' }}
+        env:
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+          COMMIT_SHA: ${{ gitea.sha }}
+        run: |
+          set -euo pipefail
+          cd repo/iso/out
+          SHA_LINES="$(cat SHA256SUMS)"
+          API_URL="https://codeberg.org/api/v1"
+          REPO="jacobdt23/archinstall"
+          TAG="latest-iso"
+
+          OLD_ID=$(curl -s -H "Authorization: token ${CODEBERG_TOKEN}" \
+            "${API_URL}/repos/${REPO}/releases/tags/${TAG}" | jq -r '.id // empty')
+          if [ -n "${OLD_ID}" ]; then
+            curl -s -X DELETE -H "Authorization: token ${CODEBERG_TOKEN}" \
+              "${API_URL}/repos/${REPO}/releases/${OLD_ID}" || true
+          fi
+          curl -s -X DELETE -H "Authorization: token ${CODEBERG_TOKEN}" \
+            "${API_URL}/repos/${REPO}/tags/${TAG}" || true
+
+          BODY=$(jq -n \
+            --arg tag "${TAG}" \
+            --arg target "${COMMIT_SHA}" \
+            --arg name "Orbit OS Latest (${COMMIT_SHA:0:7})" \
+            --arg body "Automated Orbit OS ISO builds (CachyOS + EACv2 + SDDM Wayland):\n- **COSMIC Edition** (\`orbit-os-cosmic\`)\n- **WM Edition** (\`orbit-os-wm\`: Hyprland + Qtile)\n\n### Checksums (SHA-256)\n\`\`\`\n${SHA_LINES}\n\`\`\`" \
+            '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: false, prerelease: false}')
+
+          REL_ID=$(curl -fsS -X POST \
+            -H "Authorization: token ${CODEBERG_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d "${BODY}" \
+            "${API_URL}/repos/${REPO}/releases" | jq -r '.id')
+
+          for ISO_FILE in *.iso; do
+            curl -fsS -X POST \
+              -H "Authorization: token ${CODEBERG_TOKEN}" \
+              -F "attachment=@${ISO_FILE}" \
+              "${API_URL}/repos/${REPO}/releases/${REL_ID}/assets?name=${ISO_FILE}" > /dev/null
+            echo "Uploaded ${ISO_FILE} to Codeberg"
+          done
+
+          curl -fsS -X POST \
+            -H "Authorization: token ${CODEBERG_TOKEN}" \
+            -F "attachment=@SHA256SUMS" \
+            "${API_URL}/repos/${REPO}/releases/${REL_ID}/assets?name=SHA256SUMS" > /dev/null
+
+          echo "Published ISOs to Codeberg release ${TAG} (id=${REL_ID})"
