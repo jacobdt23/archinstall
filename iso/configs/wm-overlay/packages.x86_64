@@ -70,6 +70,7 @@ gtk4
 libadwaita
 gtk4-layer-shell
 vte4
+papirus-icon-theme
 adwaita-icon-theme
 ttf-jetbrains-mono-nerd
 dunst
@@ -96,7 +97,7 @@ bluez-utils
 brightnessctl
 
 # Calamares GUI Installer & Btrfs Snapshot Safety (Timeshift + grub-btrfs + timeshift-autosnap)
-calamares
+cachyos-calamares
 timeshift
 timeshift-autosnap
 grub-btrfs
@@ -110,7 +111,7 @@ playerctl
 python-cairo
 
 # CachyOS EACv2 kernel & Secure Boot / Easy Anti-Cheat support
-# (NVIDIA open driver + nvidia-utils are installed automatically during calamares-post-install on NVIDIA GPUs)
+# (NVIDIA open driver + nvidia-utils are installed automatically during cachyos-calamares-post-install on NVIDIA GPUs)
 cachyos-keyring
 cachyos-mirrorlist
 cachyos-settings
