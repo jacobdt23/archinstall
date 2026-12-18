@@ -57,6 +57,8 @@ swappy
 hyprlock
 hyprpolkitagent
 qtile
+python-psutil
+python-dbus-fast
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 wlr-randr

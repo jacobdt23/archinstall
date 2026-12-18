@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 export XDG_CURRENT_DESKTOP="X-Orbit-Qtile:Qtile"
 export XDG_SESSION_DESKTOP="X-Orbit-Qtile"
+export WLR_NO_HARDWARE_CURSORS=1
 exec /usr/bin/qtile start -b wayland
