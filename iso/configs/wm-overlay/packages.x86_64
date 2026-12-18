@@ -76,6 +76,14 @@ ttf-jetbrains-mono-nerd
 dunst
 rofi
 neovim
+gcc
+make
+ripgrep
+fd
+fzf
+unzip
+tree-sitter-cli
+gvfs
 firefox
 fish
 git

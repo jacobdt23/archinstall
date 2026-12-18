@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import colorsys
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -293,9 +294,28 @@ def apply_live(palette: dict[str, str]) -> None:
                 f"wallpaper {{\n    monitor =\n    path = {wall}\n    fit_mode = cover\n}}\nsplash = false\n",
                 encoding="utf-8",
             )
+        is_vm = subprocess.run(
+            ["systemd-detect-virt", "--vm"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode == 0
+        if is_vm and shutil.which("swaybg"):
             subprocess.Popen(
-                f"pkill -x owe-render; pkill -x owed; pkill -x hyprpaper; sleep 0.15; "
+                f"pkill -x owe-render; pkill -x owed; pkill -x hyprpaper; pkill -x swaybg; sleep 0.15; "
+                f"setsid swaybg -i '{wall}' -m fill >/dev/null 2>&1 &",
+                shell=True,
+                start_new_session=True,
+            )
+        elif hp_conf.parent.exists() and shutil.which("hyprpaper"):
+            subprocess.Popen(
+                f"pkill -x owe-render; pkill -x owed; pkill -x hyprpaper; pkill -x swaybg; sleep 0.15; "
                 f"setsid hyprpaper -c '{hp_conf}' >/dev/null 2>&1 &",
+                shell=True,
+                start_new_session=True,
+            )
+        elif shutil.which("swaybg"):
+            subprocess.Popen(
+                f"pkill -x swaybg; sleep 0.15; setsid swaybg -i '{wall}' -m fill >/dev/null 2>&1 &",
                 shell=True,
                 start_new_session=True,
             )
@@ -310,8 +330,9 @@ def apply_live(palette: dict[str, str]) -> None:
     )
 
     # Restart Orbit Shell so top & bottom bars pick up the new palette immediately
-    shell_bin = Path.home() / ".local" / "bin" / "orbit-shell"
-    if shell_bin.exists():
+    local_shell = Path.home() / ".local" / "bin" / "orbit-shell"
+    shell_bin = str(local_shell) if local_shell.exists() else (shutil.which("orbit-shell") or "")
+    if shell_bin:
         subprocess.Popen(
             f"pkill -f '[o]rbit_suite\\.shell'; sleep 0.2; setsid '{shell_bin}' >/tmp/orbit-shell.log 2>&1 &",
             shell=True,

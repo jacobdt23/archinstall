@@ -66,6 +66,14 @@ vte4
 adwaita-icon-theme
 ttf-jetbrains-mono-nerd
 neovim
+gcc
+make
+ripgrep
+fd
+fzf
+unzip
+tree-sitter-cli
+gvfs
 firefox
 fish
 git

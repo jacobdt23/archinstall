@@ -304,12 +304,12 @@ class FilePane(Gtk.Box):
             return False
 
         self._store.splice(0, self._store.get_n_items(), items)
-        self._update_empty_state()
+        self._update_empty_state(clear_error=True)
         self.emit("selection-changed")
         return False
 
-    def _update_empty_state(self) -> None:
-        if self._content_stack.get_visible_child_name() == "error":
+    def _update_empty_state(self, clear_error: bool = False) -> None:
+        if not clear_error and self._content_stack.get_visible_child_name() == "error":
             return
         if self._sort_model.get_n_items() == 0:
             if self._filter_query:

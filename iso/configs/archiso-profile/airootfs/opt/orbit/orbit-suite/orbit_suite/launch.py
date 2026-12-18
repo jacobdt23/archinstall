@@ -6,6 +6,7 @@ import ast
 import operator
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -347,7 +348,11 @@ class OrbitLaunchWindow(Adw.ApplicationWindow):
                         )
                         if is_term:
                             term = Path.home() / ".local/bin/orbit-term"
-                            term_bin = str(term) if term.is_file() else "alacritty"
+                            term_bin = (
+                                str(term)
+                                if term.is_file()
+                                else (shutil.which("orbit-term") or "alacritty")
+                            )
                             argv = [term_bin, "-e", *argv]
                         subprocess.Popen(
                             argv,

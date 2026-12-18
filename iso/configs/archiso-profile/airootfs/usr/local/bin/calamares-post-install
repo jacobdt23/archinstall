@@ -168,14 +168,22 @@ ROOT_UUID="$(findmnt -no UUID / 2>/dev/null || true)"
 if [ -z "$ROOT_UUID" ] && [ -n "$ROOT_DEV" ]; then
     ROOT_UUID="$(blkid -s UUID -o value "$ROOT_DEV" 2>/dev/null || true)"
 fi
+# Normalize subvol=/@ -> subvol=@ in /etc/fstab so Timeshift always detects Ubuntu-style @/@home layout
+if [ "$ROOT_FSTYPE" = "btrfs" ] && [ -f /etc/fstab ]; then
+    sed -i 's/subvol=\/@/subvol=@/g' /etc/fstab
+fi
 if [ "$ROOT_FSTYPE" = "btrfs" ] && [ -n "$ROOT_UUID" ]; then
+    TIMESHIFT_BTRFS="false"
+    if [ -f /etc/fstab ] && grep -qE '[[:space:]]/[[:space:]]+btrfs[[:space:]].*subvol=@(,|[[:space:]]|$)' /etc/fstab; then
+        TIMESHIFT_BTRFS="true"
+    fi
     mkdir -p /etc/timeshift
     cat > /etc/timeshift/timeshift.json << EOF
 {
   "backup_device_uuid" : "${ROOT_UUID}",
   "parent_device_uuid" : "",
   "do_first_run" : "false",
-  "btrfs_mode" : "true",
+  "btrfs_mode" : "${TIMESHIFT_BTRFS}",
   "include_btrfs_home_for_backup" : "false",
   "include_btrfs_home_for_restore" : "false",
   "stop_cron_emails" : "true",
