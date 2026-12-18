@@ -127,6 +127,8 @@ while IFS=: read -r uname _ uid gid _ homedir _; do
         if [ ! -d "${homedir}/.config" ]; then
             cp -a /etc/skel/. "${homedir}/" 2>/dev/null || true
         fi
+        mkdir -p "${homedir}/Desktop" "${homedir}/Documents" "${homedir}/Downloads" \
+                 "${homedir}/Music" "${homedir}/Pictures" "${homedir}/Videos"
         chown -R "${uid}:${gid}" "${homedir}"
         chmod 750 "${homedir}"
     fi
